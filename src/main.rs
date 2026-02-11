@@ -7,34 +7,22 @@ use serde_json::json;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // Step 1: Connect to Qdrant
-    let mut config = Qdrant::from_url("http://localhost:6333");
-    config.check_compatibility = false;
-    let client = config.build()?;
+    // Step 1: Connect to Qdrant using REST API (port 6333)
+    let client = Qdrant::from_url("http://localhost:6333").build()?;
     println!("✓ Connected to Qdrant");
 
     // Step 2: Create a collection (like a table in SQL)
     let collection_name = "movies";
     
-    // Try to create collection, ignore error if it already exists
-    match client.create_collection(
+    // Try to delete collection if it exists (ignore errors)
+    let _ = client.delete_collection(collection_name).await;
+    
+    client.create_collection(
         CreateCollectionBuilder::new(collection_name)
             .vectors_config(VectorParamsBuilder::new(3, Distance::Cosine))
             .build()
-    ).await {
-        Ok(_) => println!("✓ Created collection '{}'", collection_name),
-        Err(e) => {
-            // Collection might already exist, try to delete and recreate
-            println!("Collection might exist, deleting and recreating...");
-            let _ = client.delete_collection(collection_name).await;
-            client.create_collection(
-                CreateCollectionBuilder::new(collection_name)
-                    .vectors_config(VectorParamsBuilder::new(3, Distance::Cosine))
-                    .build()
-            ).await?;
-            println!("✓ Created collection '{}'", collection_name);
-        }
-    }
+    ).await?;
+    println!("✓ Created collection '{}'", collection_name);
 
     // Step 3: Prepare some data with vector embeddings
     let movies = vec![
