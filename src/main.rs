@@ -9,7 +9,7 @@ use serde_json::json;
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Step 1: Connect to Qdrant
     let client = Qdrant::from_url("http://localhost:6333")
-        .set_check_compatibility(false)
+        .check_compatibility(false)
         .build()?;
     println!("✓ Connected to Qdrant");
 
