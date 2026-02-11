@@ -7,8 +7,10 @@ use serde_json::json;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // Step 1: Connect to Qdrant using REST API (port 6333)
-    let client = Qdrant::from_url("http://localhost:6333").build()?;
+    // Step 1: Connect to Qdrant (disable compatibility check)
+    let mut config = Qdrant::from_url("http://localhost:6333");
+    config.check_compatibility = false;
+    let client = config.build()?;
     println!("✓ Connected to Qdrant");
 
     // Step 2: Create a collection (like a table in SQL)
