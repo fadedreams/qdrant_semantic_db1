@@ -1,14 +1,16 @@
-use qdrant_client::Qdrant;
+use qdrant_client::{Qdrant, Payload};
 use qdrant_client::qdrant::{
     CreateCollectionBuilder, Distance, VectorParamsBuilder,
-    PointStruct, SearchPointsBuilder, UpsertPointsBuilder, Payload,
+    PointStruct, SearchPointsBuilder, UpsertPointsBuilder,
 };
 use serde_json::json;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Step 1: Connect to Qdrant
-    let client = Qdrant::from_url("http://localhost:6333").build()?;
+    let client = Qdrant::from_url("http://localhost:6333")
+        .set_check_compatibility(false)
+        .build()?;
     println!("✓ Connected to Qdrant");
 
     // Step 2: Create a collection (like a table in SQL)
@@ -33,10 +35,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let points: Vec<PointStruct> = movies
         .iter()
         .map(|(id, description, vector)| {
+            let payload: Payload = json!({ "description": description }).try_into().unwrap();
             PointStruct::new(
                 *id,
                 vector.clone(),
-                json!({ "description": description }).try_into::<Payload>().unwrap(),
+                payload,
             )
         })
         .collect();
@@ -63,4 +66,3 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     Ok(())
 }
-
