@@ -1,14 +1,14 @@
-use qdrant_client::prelude::*;
+use qdrant_client::Qdrant;
 use qdrant_client::qdrant::{
     CreateCollectionBuilder, Distance, VectorParamsBuilder,
-    PointStruct, UpsertPointsBuilder, SearchPointsBuilder,
+    PointStruct, SearchPointsBuilder, UpsertPointsBuilder, Payload,
 };
 use serde_json::json;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Step 1: Connect to Qdrant
-    let client = QdrantClient::from_url("http://localhost:6333").build()?;
+    let client = Qdrant::from_url("http://localhost:6333").build()?;
     println!("✓ Connected to Qdrant");
 
     // Step 2: Create a collection (like a table in SQL)
@@ -17,6 +17,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     client.create_collection(
         CreateCollectionBuilder::new(collection_name)
             .vectors_config(VectorParamsBuilder::new(3, Distance::Cosine))
+            .build()
     ).await?;
     println!("✓ Created collection '{}'", collection_name);
 
@@ -35,23 +36,23 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             PointStruct::new(
                 *id,
                 vector.clone(),
-                json!({ "description": description }).try_into().unwrap(),
+                json!({ "description": description }).try_into::<Payload>().unwrap(),
             )
         })
         .collect();
 
     client.upsert_points(
-        UpsertPointsBuilder::new(collection_name, points)
+        UpsertPointsBuilder::new(collection_name, points).build()
     ).await?;
     println!("✓ Inserted {} movies", movies.len());
 
     // Step 5: Search for similar movies
-    // Let's search for movies similar to "action" [0.85, 0.15, 0.25]
     let search_vector = vec![0.85, 0.15, 0.25];
     
     let search_result = client.search_points(
         SearchPointsBuilder::new(collection_name, search_vector, 2)
             .with_payload(true)
+            .build()
     ).await?;
 
     println!("\n🔍 Top 2 similar movies:");
@@ -62,3 +63,4 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     Ok(())
 }
+
